@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Kalam:wght@300;400;700&display=swap");
 @import url("https://fonts.googleapis.com/css2?family=Shrikhand&display=swap");
 
 .about-me {
@@ -75,7 +76,9 @@
 }
 
 .about-me__title span:first-child {
-  color: var(--color-yellow);
+  color: #ffcd22;
+  -webkit-text-stroke: 0.9px #846900;
+  paint-order: stroke fill;
 }
 
 .about-me__title span:last-child {
@@ -107,7 +110,9 @@
   overflow: hidden;
   margin: 0;
   color: #24211b;
+  font-family: "Kalam", cursive;
   font-size: clamp(0.65rem, 0.92vw, 0.93rem);
+  font-weight: 400;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
