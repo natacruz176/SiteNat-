@@ -25,47 +25,38 @@
   position: relative;
   width: min(1500px, 98vw, calc(150svh - 9rem));
   aspect-ratio: 1100 / 733;
-  perspective: 1800px;
-  perspective-origin: center;
   isolation: isolate;
   animation: projects-book-arrive 900ms cubic-bezier(0.2, 0.7, 0.18, 1) both;
 }
 
-.projects-book__open-image,
-.projects-book__pages {
+.projects-book__open-image {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-}
-
-.projects-book__open-image {
   z-index: 0;
   object-fit: fill;
-  opacity: 0;
   filter: drop-shadow(0 1.2rem 1rem rgb(0 0 0 / 48%));
   transition: opacity 850ms ease;
+  opacity: 0;
 }
 
-.projects-book--opening .projects-book__open-image,
 .projects-book--open .projects-book__open-image {
   opacity: 1;
 }
 
-.projects-book__pages {
+.projects-book__flip-host {
+  position: absolute;
+  inset: 0;
   z-index: 1;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8%;
+}
+
+.projects-book .projects-book__flip-instance {
+  position: absolute;
   inset: 5% 5% 6%;
   width: 90%;
   height: 89%;
-  opacity: 0;
-  transition: opacity 650ms ease;
-}
-
-.projects-book--open .projects-book__pages {
-  opacity: 1;
+  z-index: 1;
 }
 
 .projects-book__page {
@@ -76,20 +67,27 @@
   align-items: center;
   overflow: hidden;
   padding: 3%;
+  background: linear-gradient(
+    90deg,
+    rgb(224 217 201 / 25%),
+    rgb(255 255 255 / 28%)
+  );
 }
 
-.projects-book__page:first-child {
-  transform-origin: right center;
+.projects-book__cover-page {
+  padding: 0;
+  background: transparent;
 }
 
-.projects-book__pages--next .projects-book__page:last-of-type {
-  animation: projects-page-turn-forward 480ms ease both;
-  transform-origin: left center;
+.projects-book__cover-page img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
 }
 
-.projects-book__pages--previous .projects-book__page:first-of-type {
-  animation: projects-page-turn-backward 480ms ease both;
-  transform-origin: right center;
+.projects-book__back-cover {
+  background: #f3efe3;
 }
 
 .projects-book__page-number {
@@ -103,12 +101,7 @@
 }
 
 .projects-book__empty {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  align-content: center;
-  justify-self: center;
-  margin: 0;
+  margin: auto;
   padding: clamp(0.7rem, 3vw, 1.8rem);
   border: 1px solid rgb(255 255 255 / 70%);
   border-radius: 0.4rem;
@@ -173,35 +166,6 @@
   text-underline-offset: 0.2em;
 }
 
-.projects-book__cover {
-  position: absolute;
-  z-index: 2;
-  top: 0;
-  left: 50%;
-  height: 100%;
-  width: auto;
-  max-width: none;
-  object-fit: contain;
-  filter: drop-shadow(0.4rem 0.8rem 0.8rem rgb(0 0 0 / 42%));
-  transform: translateX(-50%) rotateY(0);
-  transform-origin: 0% 50%;
-  transform-style: preserve-3d;
-  backface-visibility: hidden;
-  transition:
-    transform var(--projects-cover-duration, 2500ms)
-    cubic-bezier(0.2, 0.68, 0.18, 1);
-}
-
-.projects-book--opening .projects-book__cover {
-  transform: translateX(0) rotateY(-180deg);
-  will-change: transform;
-}
-
-.projects-book--open .projects-book__cover {
-  visibility: hidden;
-  will-change: auto;
-}
-
 .projects-book__project-links a:focus-visible,
 .projects-book__controls button:focus-visible {
   outline: 2px solid #9a7615;
@@ -236,30 +200,6 @@
   cursor: default;
 }
 
-@keyframes projects-page-turn-forward {
-  from {
-    opacity: 0.55;
-    transform: rotateY(-9deg);
-  }
-
-  to {
-    opacity: 1;
-    transform: rotateY(0);
-  }
-}
-
-@keyframes projects-page-turn-backward {
-  from {
-    opacity: 0.55;
-    transform: rotateY(9deg);
-  }
-
-  to {
-    opacity: 1;
-    transform: rotateY(0);
-  }
-}
-
 @keyframes projects-book-arrive {
   from {
     opacity: 0;
@@ -278,12 +218,12 @@
     padding-inline: 0.75rem;
   }
 
-  .projects-book__pages {
-    gap: 8%;
-  }
-
   .projects-book__page {
     padding: 1%;
+  }
+
+  .projects-book__cover-page {
+    padding: 0;
   }
 
   .projects-book__empty {
@@ -325,14 +265,7 @@
     animation: none;
   }
 
-  .projects-book__open-image,
-  .projects-book__pages,
-  .projects-book__cover {
+  .projects-book__open-image {
     transition: none;
-  }
-
-  .projects-book__pages--next .projects-book__page:last-of-type,
-  .projects-book__pages--previous .projects-book__page:first-of-type {
-    animation: none;
   }
 }

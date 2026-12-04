@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react"
+import { PageFlip } from "page-flip"
+import { useEffect, useRef, useState } from "react"
 import CadernoAberto from "../assets/VisualElements/CadernoAberto.png"
 import CadernoFechado from "../assets/VisualElements/CadernoFechado.png"
 import "./Projects.css"
@@ -6,7 +7,6 @@ import "./Projects.css"
 const projects = []
 const projectsPerSpread = 2
 const spreadCount = Math.max(1, Math.ceil(projects.length / projectsPerSpread))
-const coverAnimationDuration = 2500
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)"
 
 function removeConnectedWhiteBackground(image) {
@@ -80,42 +80,98 @@ function removeConnectedWhiteBackground(image) {
   return canvas.toDataURL("image/png")
 }
 
-function ProjectCard({ project }) {
-  return (
-    <article className="projects-book__project">
-      {project.image && (
-        <img
-          className="projects-book__project-image"
-          src={project.image}
-          alt={project.imageAlt || ""}
-        />
-      )}
-      <h3>{project.name}</h3>
-      <p>{project.description}</p>
-      <div className="projects-book__project-links">
-        {project.links?.map((link) => (
-          <a
-            href={link.href}
-            key={link.href}
-            rel="noreferrer"
-            target="_blank"
-          >
-            {link.label}
-          </a>
-        ))}
-      </div>
-    </article>
-  )
+function createProjectPage(project, pageNumber, showEmptyMessage) {
+  const page = document.createElement("div")
+  page.className = "projects-book__page"
+
+  if (project) {
+    const card = document.createElement("article")
+    card.className = "projects-book__project"
+
+    if (project.image) {
+      const image = document.createElement("img")
+      image.className = "projects-book__project-image"
+      image.src = project.image
+      image.alt = project.imageAlt || ""
+      card.appendChild(image)
+    }
+
+    const title = document.createElement("h3")
+    title.textContent = project.name
+    card.appendChild(title)
+
+    const description = document.createElement("p")
+    description.textContent = project.description
+    card.appendChild(description)
+
+    const links = document.createElement("div")
+    links.className = "projects-book__project-links"
+
+    project.links?.forEach((link) => {
+      const anchor = document.createElement("a")
+      anchor.href = link.href
+      anchor.rel = "noreferrer"
+      anchor.target = "_blank"
+      anchor.textContent = link.label
+      links.appendChild(anchor)
+    })
+
+    card.appendChild(links)
+    page.appendChild(card)
+  } else if (showEmptyMessage) {
+    const emptyMessage = document.createElement("p")
+    emptyMessage.className = "projects-book__empty"
+    emptyMessage.textContent =
+      "Os projetos aparecerão aqui assim que forem adicionados ao portfólio."
+    page.appendChild(emptyMessage)
+  }
+
+  const pageNumberElement = document.createElement("span")
+  pageNumberElement.className = "projects-book__page-number"
+  pageNumberElement.textContent = String(pageNumber).padStart(2, "0")
+  page.appendChild(pageNumberElement)
+
+  return page
+}
+
+function createBookPages(coverSource) {
+  const pages = []
+  const cover = document.createElement("div")
+  cover.className = "projects-book__page projects-book__cover-page"
+  cover.dataset.density = "hard"
+
+  const coverImage = document.createElement("img")
+  coverImage.alt = ""
+  coverImage.src = coverSource
+  cover.appendChild(coverImage)
+  pages.push(cover)
+
+  const pageCount = spreadCount * projectsPerSpread
+
+  for (let index = 0; index < pageCount; index += 1) {
+    pages.push(
+      createProjectPage(
+        projects[index],
+        index + 1,
+        projects.length === 0 && index === 0,
+      ),
+    )
+  }
+
+  const backCover = document.createElement("div")
+  backCover.className = "projects-book__page projects-book__back-cover"
+  backCover.dataset.density = "hard"
+  pages.push(backCover)
+
+  return pages
 }
 
 export function Projects() {
-  const [isOpening, setIsOpening] = useState(false)
+  const flipBookHostRef = useRef(null)
+  const flipBookRef = useRef(null)
   const [coverSource, setCoverSource] = useState("")
-  const [isOpen, setIsOpen] = useState(
-    () => window.matchMedia(reducedMotionQuery).matches,
-  )
-  const [page, setPage] = useState(0)
-  const [pageDirection, setPageDirection] = useState("")
+  const [currentPageIndex, setCurrentPageIndex] = useState(0)
+  const [isOpen, setIsOpen] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -146,36 +202,61 @@ export function Projects() {
       return undefined
     }
 
-    if (window.matchMedia(reducedMotionQuery).matches) {
-      return undefined
-    }
+    const host = flipBookHostRef.current
+    const reducedMotion = window.matchMedia(reducedMotionQuery).matches
+    const flipBookElement = document.createElement("div")
+    flipBookElement.className = "projects-book__flip-instance"
+    flipBookElement.setAttribute("role", "group")
+    flipBookElement.setAttribute("aria-label", "Caderno de projetos")
+    host.appendChild(flipBookElement)
 
-    let openingTimeoutId
-    let completionTimeoutId
+    const flipBook = new PageFlip(flipBookElement, {
+      width: 520,
+      height: 700,
+      size: "stretch",
+      minWidth: 100,
+      maxWidth: 900,
+      minHeight: 140,
+      maxHeight: 1200,
+      autoSize: false,
+      usePortrait: true,
+      showCover: true,
+      flippingTime: reducedMotion ? 1 : 900,
+      maxShadowOpacity: reducedMotion ? 0 : 0.5,
+    })
+    let active = true
+    flipBook.on("flip", ({ data }) => {
+      const nextPageIndex = Number(data)
 
-    openingTimeoutId = window.setTimeout(() => {
-      setIsOpening(true)
-      completionTimeoutId = window.setTimeout(
-        () => setIsOpen(true),
-        coverAnimationDuration,
-      )
-    }, 2000)
+      if (active) {
+        setCurrentPageIndex(nextPageIndex)
+        setIsOpen(nextPageIndex !== 0)
+      }
+    })
+    flipBook.loadFromHTML(createBookPages(coverSource))
+    flipBookRef.current = flipBook
 
     return () => {
-      window.clearTimeout(openingTimeoutId)
-      window.clearTimeout(completionTimeoutId)
+      active = false
+      flipBookRef.current = null
+      flipBook.destroy()
     }
   }, [coverSource])
 
-  const currentProjects = projects.slice(
-    page * projectsPerSpread,
-    (page + 1) * projectsPerSpread,
-  )
+  function changePage(direction) {
+    if (direction === "next") {
+      flipBookRef.current?.flipNext()
+      return
+    }
 
-  function changePage(nextPage) {
-    setPageDirection(nextPage > page ? "next" : "previous")
-    setPage(nextPage)
+    flipBookRef.current?.flipPrev()
   }
+
+  const lastPageIndex = spreadCount * projectsPerSpread + 1
+  const currentSpread = Math.min(
+    spreadCount,
+    Math.max(0, Math.ceil(currentPageIndex / projectsPerSpread)),
+  )
 
   return (
     <section className="projects-page" aria-labelledby="projects-page-title">
@@ -183,10 +264,7 @@ export function Projects() {
         Projetos
       </h1>
 
-      <div
-        className={`projects-book${isOpening ? " projects-book--opening" : ""}${isOpen ? " projects-book--open" : ""}`}
-        style={{ "--projects-cover-duration": `${coverAnimationDuration}ms` }}
-      >
+      <div className={`projects-book${isOpen ? " projects-book--open" : ""}`}>
         <img
           alt=""
           aria-hidden="true"
@@ -194,72 +272,33 @@ export function Projects() {
           src={CadernoAberto}
         />
 
-        <div
-          aria-hidden={!isOpen}
-          className={`projects-book__pages${pageDirection ? ` projects-book__pages--${pageDirection}` : ""}`}
-          inert={!isOpen}
-          key={page}
-        >
-          {[0, 1].map((side) => {
-            const project = currentProjects[side]
-
-            return (
-              <div className="projects-book__page" key={side}>
-                {project ? (
-                  <ProjectCard project={project} />
-                ) : (
-                  <span className="projects-book__page-number">
-                    {String(page * projectsPerSpread + side + 1).padStart(
-                      2,
-                      "0",
-                    )}
-                  </span>
-                )}
-              </div>
-            )
-          })}
-
-          {currentProjects.length === 0 && (
-            <p className="projects-book__empty">
-              Os projetos aparecerão aqui assim que forem adicionados ao
-              portfólio.
-            </p>
-          )}
-        </div>
-
-        <img
-          alt=""
-          aria-hidden="true"
-          className="projects-book__cover"
-          src={coverSource || CadernoFechado}
-          style={{ opacity: coverSource ? undefined : 0 }}
-        />
+        <div className="projects-book__flip-host" ref={flipBookHostRef} />
       </div>
 
       <div className="projects-book__controls" aria-live="polite">
-        {projects.length > projectsPerSpread && (
-          <>
-            <button
-              aria-label="Ver páginas anteriores"
-              disabled={page === 0}
-              onClick={() => changePage(page - 1)}
-              type="button"
-            >
-              Anterior
-            </button>
-            <span>
-              {page + 1} / {spreadCount}
-            </span>
-            <button
-              aria-label="Ver próximas páginas"
-              disabled={page === spreadCount - 1}
-              onClick={() => changePage(page + 1)}
-              type="button"
-            >
-              Próxima
-            </button>
-          </>
-        )}
+        <button
+          aria-label="Ver páginas anteriores"
+          disabled={currentPageIndex === 0}
+          onClick={() => changePage("previous")}
+          type="button"
+        >
+          Anterior
+        </button>
+        <span>
+          {currentPageIndex === 0
+            ? "Capa"
+            : currentPageIndex === lastPageIndex
+              ? "Contracapa"
+              : `${currentSpread} / ${spreadCount}`}
+        </span>
+        <button
+          aria-label="Ver próximas páginas"
+          disabled={currentPageIndex === lastPageIndex}
+          onClick={() => changePage("next")}
+          type="button"
+        >
+          Próxima
+        </button>
       </div>
     </section>
   )
