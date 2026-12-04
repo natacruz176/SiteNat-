@@ -1,3 +1,5 @@
+import { animate } from "motion"
+import { motion, useReducedMotion } from "motion/react"
 import { Link } from "react-router"
 import { useEffect, useState } from "react"
 import bioPaper from "../assets/VisualElements/FolhaAboutMe.png"
@@ -9,33 +11,32 @@ const biography =
   "Olá, me chamo Natã, tenho 16 anos e sou desenvolvedor. Gosto do que faço e sou capaz de realizar projetos impactantes com criatividade, agilidade e precisão. Atualmente, sei HTML, CSS e JavaScript."
 
 export function AboutMe() {
-  const [typedCharacters, setTypedCharacters] = useState(() => {
-    if (
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return biography.length
-    }
-
-    return 0
-  })
+  const prefersReducedMotion = useReducedMotion()
+  const [typedCharacters, setTypedCharacters] = useState(0)
 
   useEffect(() => {
-    if (typedCharacters >= biography.length) {
+    if (prefersReducedMotion) {
       return undefined
     }
 
-    const timeoutId = window.setTimeout(() => {
-      setTypedCharacters((current) =>
-        Math.min(current + 1, biography.length),
-      )
-    }, 28)
+    const writing = animate(0, biography.length, {
+      duration: 8,
+      ease: "linear",
+      onUpdate: (progress) => {
+        setTypedCharacters(Math.floor(progress))
+      },
+      onComplete: () => {
+        setTypedCharacters(biography.length)
+      },
+    })
 
-    return () => window.clearTimeout(timeoutId)
-  }, [typedCharacters])
+    return () => writing.stop()
+  }, [prefersReducedMotion])
 
-  const isTyping = typedCharacters < biography.length
+  const visibleCharacterCount = prefersReducedMotion
+    ? biography.length
+    : typedCharacters
+  const isTyping = visibleCharacterCount < biography.length
 
   return (
     <section className="about-me" aria-labelledby="about-me-title">
@@ -59,9 +60,42 @@ export function AboutMe() {
         <div className="about-me__bio-placeholder">
           <img alt="" src={bioPaper} />
           <p className="about-me__bio-text" aria-hidden="true">
-            {biography.slice(0, typedCharacters)}
+            {biography.slice(0, visibleCharacterCount)}
             {isTyping && (
-              <span className="about-me__typing-cursor" aria-hidden="true" />
+              <motion.svg
+                animate={
+                  prefersReducedMotion
+                    ? { rotate: -12, y: 0 }
+                    : { rotate: [-12, 3, -12], y: [0, -1, 0] }
+                }
+                aria-hidden="true"
+                className="about-me__writing-pencil"
+                transition={
+                  prefersReducedMotion
+                    ? { duration: 0 }
+                    : {
+                        duration: 0.5,
+                        ease: "easeInOut",
+                        repeat: Infinity,
+                      }
+                }
+                viewBox="0 0 24 24"
+              >
+                <path
+                  d="m4 20 4.2-1 10.9-10.9a2 2 0 0 0-2.8-2.8L5.4 16.2 4 20Z"
+                  fill="#f5c400"
+                  stroke="#4b3b0a"
+                  strokeLinejoin="round"
+                  strokeWidth="1.5"
+                />
+                <path
+                  d="m14.8 6.4 2.8 2.8M4 20l1.4-3.8"
+                  fill="none"
+                  stroke="#4b3b0a"
+                  strokeLinecap="round"
+                  strokeWidth="1.5"
+                />
+              </motion.svg>
             )}
           </p>
           <p className="about-me__screen-reader-only">{biography}</p>
